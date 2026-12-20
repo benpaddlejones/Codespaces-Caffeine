@@ -1,0 +1,8 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    { "label": "test", "type": "npm", "script": "test", "group": { "kind": "test", "isDefault": true }, "problemMatcher": [] },
+    { "label": "package", "type": "npm", "script": "package", "group": "build", "problemMatcher": [] },
+    { "label": "install locally", "type": "npm", "script": "install-local", "group": { "kind": "build", "isDefault": true }, "problemMatcher": [] }
+  ]
+}

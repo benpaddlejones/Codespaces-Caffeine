@@ -1,0 +1,15 @@
+.vscode/**
+.vscode-test/**
+.vscode-test.mjs
+.devcontainer/**
+.github/**
+test/**
+test-integration/**
+scripts/**
+node_modules/**
+images/icon.svg
+jsconfig.json
+package-lock.json
+CONTRIBUTING.md
+.gitignore
+*.vsix

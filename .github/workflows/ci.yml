@@ -1,0 +1,34 @@
+name: CI
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        vscode: [stable, '1.85.0'] # newest, and the oldest that package.json engines claims
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Type check
+        run: npm run check
+      - name: Unit tests
+        run: npm test
+      - name: Integration tests in VS Code ${{ matrix.vscode }}
+        run: xvfb-run -a npm run test:integration
+        env:
+          VSCODE_TEST_VERSION: ${{ matrix.vscode }}
+      - name: Package (Marketplace validation and secret scan)
+        if: matrix.vscode == 'stable'
+        run: npx vsce package -o codespace-caffeine.vsix
+      - uses: actions/upload-artifact@v4
+        if: matrix.vscode == 'stable'
+        with:
+          name: codespace-caffeine-vsix
+          path: codespace-caffeine.vsix

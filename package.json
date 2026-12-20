@@ -1,0 +1,150 @@
+{
+  "name": "codespace-caffeine",
+  "displayName": "Codespace Caffeine",
+  "description": "Keeps a GitHub Codespace awake while an AI coding agent (Claude Code, Copilot, Codex, Gemini and others) is working, then lets it sleep.",
+  "version": "0.9.0",
+  "publisher": "benpaddlejones",
+  "author": {
+    "name": "Ben Jones"
+  },
+  "license": "MIT",
+  "icon": "images/icon.png",
+  "galleryBanner": {
+    "color": "#2a1d17",
+    "theme": "dark"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/benpaddlejones/Codespaces-Caffeine"
+  },
+  "bugs": {
+    "url": "https://github.com/benpaddlejones/Codespaces-Caffeine/issues"
+  },
+  "homepage": "https://github.com/benpaddlejones/Codespaces-Caffeine#readme",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "AI",
+    "Other"
+  ],
+  "keywords": [
+    "codespaces",
+    "keep alive",
+    "idle timeout",
+    "caffeine",
+    "claude",
+    "copilot",
+    "codex",
+    "gemini",
+    "ai agent"
+  ],
+  "extensionKind": [
+    "workspace"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "main": "./extension.js",
+  "scripts": {
+    "test": "node --test",
+    "check": "tsc -p jsconfig.json",
+    "test:integration": "node test-integration/run.js",
+    "test:all": "npm run check && npm test && npm run test:integration",
+    "package": "vsce package",
+    "install-local": "vsce package -o codespace-caffeine.vsix && code --install-extension codespace-caffeine.vsix --force",
+    "preflight": "node scripts/preflight.js"
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "codespaceKeepalive.keepAwake",
+        "title": "Codespace Caffeine: Keep Awake for…",
+        "icon": "$(coffee)"
+      },
+      {
+        "command": "codespaceKeepalive.addTime",
+        "title": "Codespace Caffeine: Add 1 Hour"
+      },
+      {
+        "command": "codespaceKeepalive.choose",
+        "title": "Codespace Caffeine: Choose Mode"
+      },
+      {
+        "command": "codespaceKeepalive.showStatus",
+        "title": "Codespace Caffeine: Show Status"
+      }
+    ],
+    "configuration": {
+      "title": "Codespace Keep-Alive",
+      "properties": {
+        "codespaceKeepalive.heartbeatMinutes": {
+          "type": "number",
+          "default": 4,
+          "minimum": 1,
+          "maximum": 60,
+          "description": "Minutes between heartbeats. Must be shorter than your Codespaces idle timeout."
+        },
+        "codespaceKeepalive.quietMinutes": {
+          "type": "number",
+          "default": 20,
+          "minimum": 1,
+          "maximum": 240,
+          "description": "In 'While an AI agent works' mode, stop heartbeats after no agent activity for this many minutes. Raise it if an agent runs very long silent commands."
+        },
+        "codespaceKeepalive.agents": {
+          "type": "array",
+          "default": [
+            "claude",
+            "codex",
+            "gemini",
+            "copilot",
+            "opencode",
+            "continue"
+          ],
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": [
+              "claude",
+              "codex",
+              "gemini",
+              "copilot",
+              "opencode",
+              "continue"
+            ],
+            "enumDescriptions": [
+              "Claude Code (~/.claude/projects)",
+              "OpenAI Codex CLI (~/.codex/sessions)",
+              "Gemini CLI (~/.gemini/tmp)",
+              "GitHub Copilot CLI (~/.copilot/session-state)",
+              "opencode (~/.local/share/opencode/storage)",
+              "Continue (~/.continue/sessions)"
+            ]
+          },
+          "description": "Terminal AI agents whose session logs count as activity."
+        },
+        "codespaceKeepalive.extraPaths": {
+          "type": "array",
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "description": "Extra folders to watch. Any file written under them counts as agent activity. Use for agents not listed above. '~' means your home folder."
+        },
+        "codespaceKeepalive.watchWorkspace": {
+          "type": "boolean",
+          "default": true,
+          "description": "Count file edits and terminal commands in this workspace as activity. This is how editor-based agents such as Copilot agent mode, Cline and Roo are detected."
+        }
+      }
+    }
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/vscode": "~1.85.0",
+    "@vscode/test-electron": "^2.5.2",
+    "@vscode/vsce": "^3.2.0",
+    "typescript": "^5.9.3"
+  }
+}

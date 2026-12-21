@@ -1,0 +1,50 @@
+name: Agent not detected
+description: An AI agent shows `never` in Show Status, or its activity isn't counted
+labels: ["agent-detection", "needs-triage"]
+assignees: ["benpaddlejones"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Codespace Caffeine detects agents by watching when their log files change. Telling us where your agent writes its logs lets us support it directly.
+  - type: input
+    id: agent
+    attributes:
+      label: Agent and version
+      placeholder: "e.g. Claude Code 2.1.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Kind of agent
+      options:
+        - Runs in the terminal
+        - Runs as an editor extension
+        - Not sure
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Extension version
+      placeholder: "0.9.0"
+    validations:
+      required: true
+  - type: textarea
+    id: log-location
+    attributes:
+      label: Where the agent writes its logs or session files
+      description: If you know. For example, the folder that changes while the agent works, or an environment variable that moves it. Did adding it to `codespaceKeepalive.extraPaths` fix the problem?
+  - type: textarea
+    id: status
+    attributes:
+      label: Show Status output
+      description: 'Run **Codespace Caffeine: Show Status** while the agent is working and paste the Output panel text.'
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything else

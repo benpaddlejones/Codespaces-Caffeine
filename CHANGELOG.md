@@ -4,6 +4,13 @@ All notable changes to Codespace Caffeine are recorded here. The format follows 
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-21
+
+### Changed
+
+- First stable release.
+- Added Google-style docstrings to all functions.
+
 ## [0.9.0] - 2026-12-20
 
 First public version, close to 1.0.
@@ -20,5 +27,6 @@ First public version, close to 1.0.
 - On repositories you don't own, stays off until you confirm, because an organisation may limit idle time.
 - A Codespace Caffeine channel in the Output panel that logs each change of state.
 
-[Unreleased]: https://github.com/benpaddlejones/Codespaces-Caffeine/compare/v0.9.0...HEAD
+[Unreleased]: https://github.com/benpaddlejones/Codespaces-Caffeine/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/benpaddlejones/Codespaces-Caffeine/compare/v0.9.0...v1.0.0
 [0.9.0]: https://github.com/benpaddlejones/Codespaces-Caffeine/releases/tag/v0.9.0

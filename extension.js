@@ -7,13 +7,37 @@ const CHECK_EVERY = 30_000;
 const STATE = 'state';
 const TERMINAL_NAME = 'Keep-Alive';
 const WARN_BEFORE = 5 * 60_000;
+/**
+ * Formats a timestamp as a local clock time.
+ *
+ * Args:
+ *   ms (number): Time in milliseconds since the epoch.
+ *
+ * Returns:
+ *   string: Hours and minutes in the user's locale.
+ */
 const clock = (ms) => new Date(ms).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
+/**
+ * Activates the extension: creates the status bar item, commands and watchers.
+ *
+ * Args:
+ *   context (vscode.ExtensionContext): The extension context.
+ *
+ * Returns:
+ *   Promise<{status: Function, check: Function}>: A small API used by tests.
+ */
 async function activate(context) {
   const inCodespace = process.env.CODESPACES === 'true';
   const bar = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Right, 100);
   bar.command = 'codespaceKeepalive.choose';
   const log = vscode.window.createOutputChannel('Codespace Caffeine');
+  /**
+   * Writes a timestamped line to the output channel.
+   *
+   * Args:
+   *   msg (string): The message.
+   */
   const say = (msg) => log.appendLine(`[${new Date().toLocaleTimeString()}] ${msg}`);
 
   let terminal;
@@ -27,18 +51,54 @@ async function activate(context) {
   let warnedFor = 0; // the timer end we already warned about
   let last = { mode: '', active: false, who: '', lastActivity: 0 }; // as of the last check
 
-  // Starts by itself only on your own repos; elsewhere an organisation may set an idle limit.
+  /**
+   * Reads the saved mode. Starts in 'auto' only on your own repos; elsewhere an
+   * organisation may set an idle limit.
+   *
+   * Returns:
+   *   {mode: string, until?: number}: The current state.
+   */
   const getState = () =>
     context.workspaceState.get(STATE) || { mode: ownsRepo() ? 'auto' : 'off' };
+  /**
+   * Gets the extension's settings.
+   *
+   * Returns:
+   *   vscode.WorkspaceConfiguration: The `codespaceKeepalive` configuration.
+   */
   const config = () => vscode.workspace.getConfiguration('codespaceKeepalive');
+  /**
+   * Builds the agent options from settings.
+   *
+   * Returns:
+   *   {enabled: string[] | undefined, extraPaths: string[]}: Options for core.js.
+   */
   const agentOptions = () => {
     const enabled = config().get('agents');
     return { enabled: Array.isArray(enabled) ? enabled : undefined, extraPaths: config().get('extraPaths') || [] };
   };
+  /**
+   * Reads a numeric setting, never below 1.
+   *
+   * Args:
+   *   name (string): Setting name.
+   *   fallback (number): Value used when the setting is missing or not a number.
+   *
+   * Returns:
+   *   number: The setting value.
+   */
   const setting = (name, fallback) => Math.max(1, Number(config().get(name)) || fallback);
+  /**
+   * Tells whether workspace edits and commands count as activity.
+   *
+   * Returns:
+   *   boolean: False only when the `watchWorkspace` setting is false.
+   */
   const watchWorkspace = () => config().get('watchWorkspace') !== false;
+  /** Records workspace activity at the current time, if watching is enabled. */
   const noteWorkspaceActivity = () => { if (watchWorkspace()) workspaceActivity = Date.now(); };
 
+  /** Disposes the heartbeat terminal, if open, and resets the heartbeat clock. */
   function closeTerminal() {
     const old = terminal;
     terminal = undefined;
@@ -46,6 +106,12 @@ async function activate(context) {
     if (old) old.dispose();
   }
 
+  /**
+   * Sends one heartbeat, opening the Keep-Alive terminal first if needed.
+   *
+   * Args:
+   *   now (number): The current time in ms.
+   */
   function beat(now) {
     if (!terminal) {
       // A real terminal running `cat`: each line sent is terminal input, and its echo is
@@ -63,6 +129,14 @@ async function activate(context) {
     lastBeat = now;
   }
 
+  /**
+   * Updates the status bar text and tooltip.
+   *
+   * Args:
+   *   state (object): The current state (`mode`, and `until` when timed).
+   *   active (boolean): Whether the codespace is being kept awake.
+   *   who (string | undefined): What caused the activity, shown in auto mode.
+   */
   function render(state, active, who) {
     if (state.mode === 'timed' && active) {
       bar.text = `$(coffee) ${formatLeft(state.until - Date.now())} left`;
@@ -80,7 +154,13 @@ async function activate(context) {
     bar.show();
   }
 
-  /** Warns once, shortly before a timer ends, with a one-click way to add time. */
+  /**
+   * Warns once, shortly before a timer ends, with a one-click way to add time.
+   *
+   * Args:
+   *   state (object): The current state.
+   *   now (number): The current time in ms.
+   */
   function warnBeforeEnd(state, now) {
     if (state.mode !== 'timed' || warnedFor === state.until || state.until - now > WARN_BEFORE) return;
     warnedFor = state.until;
@@ -90,6 +170,13 @@ async function activate(context) {
     ).then((answer) => { if (answer === 'Add 1 hour') return addTime(60); }, console.error);
   }
 
+  /**
+   * Runs one check: scans for activity, updates state, sends a heartbeat if due and
+   * refreshes the status bar. Overlapping calls are merged into one follow-up check.
+   *
+   * Returns:
+   *   Promise<void>: Resolves when the check, and any queued re-check, finishes.
+   */
   async function check() {
     if (disposed) return;
     if (checking) { checkAgain = true; return; } // a scan is running: re-check when it ends
@@ -127,9 +214,23 @@ async function activate(context) {
   }
 
   const TIMER_PRESETS = [30, 60, 120, 240, 480];
+  /**
+   * Builds a quick pick item for a timer length.
+   *
+   * Args:
+   *   minutes (number): Timer length in minutes.
+   *
+   * Returns:
+   *   {label: string, mode: string, minutes: number}: The menu item.
+   */
   const timerItem = (minutes) => ({ label: `$(coffee) Keep awake for ${formatLeft(minutes * MINUTE)}`, mode: 'timed', minutes });
 
-  /** Asks for a custom duration such as 45m, 1h30m or 2h. */
+  /**
+   * Asks for a custom duration such as 45m, 1h30m or 2h.
+   *
+   * Returns:
+   *   Promise<number | undefined>: Minutes, or undefined if cancelled or invalid.
+   */
   async function askDuration() {
     const text = await vscode.window.showInputBox({
       title: 'Keep this codespace awake for how long?',
@@ -141,8 +242,14 @@ async function activate(context) {
   }
 
   /**
-   * Shows a menu, or takes the choice directly: 'auto', 'off', or a number of hours
-   * (handy for keybindings and tests). The org-repo confirmation always shows.
+   * Shows a menu, or takes the choice directly. The org-repo confirmation always shows.
+   *
+   * Args:
+   *   arg (string | number | undefined): 'auto', 'off', or a number of hours (handy for
+   *     keybindings and tests). Shows the menu when omitted.
+   *
+   * Returns:
+   *   Promise<void>: Resolves once the choice has been applied or dismissed.
    */
   async function choose(arg) {
     if (!inCodespace) {
@@ -185,7 +292,12 @@ async function activate(context) {
     await apply(pick);
   }
 
-  /** Opens the timer choices straight away: the quick way to keep it awake. */
+  /**
+   * Opens the timer choices straight away: the quick way to keep it awake.
+   *
+   * Returns:
+   *   Promise<void>: Resolves once a timer is started or the menu is dismissed.
+   */
   async function keepAwake() {
     if (!inCodespace) return choose();
     /** @type {any} */
@@ -198,7 +310,15 @@ async function activate(context) {
     if (minutes) await apply({ mode: 'timed', minutes });
   }
 
-  /** Adds time to a running timer, or starts one. */
+  /**
+   * Adds time to a running timer, or starts one.
+   *
+   * Args:
+   *   minutes (number): Minutes to add. Defaults to 60; non-positive values are ignored.
+   *
+   * Returns:
+   *   Promise<void>: Resolves once the state is saved and checked.
+   */
   async function addTime(minutes = 60) {
     const m = Number(minutes);
     if (!(m > 0)) return;
@@ -213,6 +333,15 @@ async function activate(context) {
     }
   }
 
+  /**
+   * Saves a new mode, asking for confirmation first on repos you do not own.
+   *
+   * Args:
+   *   pick (object): The chosen item, with `mode` and optionally `minutes`.
+   *
+   * Returns:
+   *   Promise<void>: Resolves once applied, or immediately if declined.
+   */
   async function apply(pick) {
     if (!inCodespace) return;
     if (pick.mode !== 'off' && !ownsRepo()) {
@@ -231,7 +360,22 @@ async function activate(context) {
     await check();
   }
 
+  /**
+   * Writes the current status and each agent's last activity to the output channel.
+   *
+   * Returns:
+   *   Promise<void>: Resolves once the report is shown.
+   */
   async function showStatus() {
+    /**
+     * Formats how long ago a time was.
+     *
+     * Args:
+     *   t (number): Time in ms, or 0 for never.
+     *
+     * Returns:
+     *   string: For example '5 min ago', or 'never'.
+     */
     const ago = (t) => (t ? `${Math.round((Date.now() - t) / MINUTE)} min ago` : 'never');
     const lines = [
       `Running in a codespace: ${inCodespace ? 'yes' : 'no'}`,
@@ -260,6 +404,12 @@ async function activate(context) {
 
   const timer = setInterval(() => check().catch(console.error), CHECK_EVERY);
   const ignored = /[\\/](\.git|node_modules)([\\/]|$)/;
+  /**
+   * Counts a file event as workspace activity, unless it is in .git or node_modules.
+   *
+   * Args:
+   *   uri (vscode.Uri): The file that changed.
+   */
   const onFile = (uri) => { if (!ignored.test(uri.fsPath)) noteWorkspaceActivity(); };
   const files = vscode.workspace.createFileSystemWatcher('**/*');
   context.subscriptions.push(
@@ -294,4 +444,7 @@ async function activate(context) {
   return api;
 }
 
-module.exports = { activate, deactivate() {} };
+/** Called when the extension is deactivated. Cleanup is handled by context.subscriptions. */
+function deactivate() {}
+
+module.exports = { activate, deactivate };

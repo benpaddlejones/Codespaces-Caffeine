@@ -4,7 +4,14 @@ const Module = require('module');
 
 const MINUTE = 60_000;
 
-/** Creates a temporary home folder and writes a file in it with the given time (ms). */
+/**
+ * Creates a temporary home folder with a helper to write files into it.
+ *
+ * Returns:
+ *   {home: string, write: (rel: string, ms?: number) => string}: The folder path, and a
+ *     function that writes a file at `rel` with modification time `ms` (default now) and
+ *     returns its full path.
+ */
 function makeHome() {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'caffeine-'));
   const write = (rel, ms = Date.now()) => {
@@ -19,8 +26,19 @@ function makeHome() {
 
 /**
  * Loads a fresh copy of extension.js against a fake VS Code and activates it.
- * env: process.env values for this run. settings: codespaceKeepalive.* values.
  * The fake home folder starts empty, so real agent logs on this machine never leak in.
+ *
+ * Args:
+ *   t (object): The node:test context, used to undo mocks afterwards.
+ *   options (object): Optional setup.
+ *   options.env (object): process.env values for this run.
+ *   options.settings (object): codespaceKeepalive.* values.
+ *   options.state (object): Saved workspace state to start from.
+ *   options.now (number): The fake current time in ms.
+ *   options.files (object): Files to write before activation, as `{ path: minutesAgo }`.
+ *
+ * Returns:
+ *   Promise<object>: A handle holding the fake window state, handlers and helpers.
  */
 async function start(t, { env = {}, settings = {}, state, now = Date.now(), files = {} } = {}) {
   const { home, write } = makeHome();
@@ -39,6 +57,15 @@ async function start(t, { env = {}, settings = {}, state, now = Date.now(), file
     terms: [], messages: [], logLines: [], commands: {}, handlers: {}, pick: undefined, confirm: undefined, input: undefined, answer: undefined, picks: [],
     tick: undefined, interval: undefined, cleared: false,
   };
+  /**
+   * Makes a fake event registration that stores the handler under a name.
+   *
+   * Args:
+   *   name (string): Key in `h.handlers`.
+   *
+   * Returns:
+   *   Function: Registers a handler and returns a disposable.
+   */
   const on = (name) => (f) => { h.handlers[name] = f; return { dispose() {} }; };
   const bar = { show() {}, dispose() {} };
   h.bar = bar;

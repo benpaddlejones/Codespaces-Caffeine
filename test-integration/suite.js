@@ -8,9 +8,38 @@ const pkg = require('../package.json');
 const ID = `${pkg.publisher}.${pkg.name}`;
 const home = process.env.CAFFEINE_TEST_HOME;
 const workspace = process.env.CAFFEINE_TEST_WORKSPACE;
+/**
+ * Waits for a while.
+ *
+ * Args:
+ *   ms (number): Milliseconds to wait.
+ *
+ * Returns:
+ *   Promise<void>: Resolves after the delay.
+ */
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+/**
+ * Lists the open Keep-Alive terminals.
+ *
+ * Returns:
+ *   vscode.Terminal[]: Terminals named 'Keep-Alive'.
+ */
 const keepAliveTerminals = () => vscode.window.terminals.filter((t) => t.name === 'Keep-Alive');
 
+/**
+ * Polls until a test function returns something truthy.
+ *
+ * Args:
+ *   what (string): Description used in the timeout error.
+ *   test (Function): Function returning a value or promise; truthy means done.
+ *   ms (number): Longest time to wait in milliseconds.
+ *
+ * Returns:
+ *   Promise<any>: The truthy value.
+ *
+ * Raises:
+ *   Error: If the time runs out.
+ */
 async function waitFor(what, test, ms = 10_000) {
   const end = Date.now() + ms;
   for (;;) {
@@ -22,6 +51,16 @@ async function waitFor(what, test, ms = 10_000) {
 }
 
 const results = [];
+/**
+ * Runs one named step and records its result; rethrows on failure.
+ *
+ * Args:
+ *   name (string): Step description.
+ *   fn (Function): Async function containing the assertions.
+ *
+ * Returns:
+ *   Promise<void>: Resolves if the step passed.
+ */
 async function step(name, fn) {
   try {
     await fn();
@@ -32,8 +71,24 @@ async function step(name, fn) {
   }
 }
 
+/**
+ * Runs every step of the suite against the real VS Code API.
+ *
+ * Returns:
+ *   Promise<void>: Resolves if all steps pass.
+ */
 async function run() {
   const config = vscode.workspace.getConfiguration('codespaceKeepalive');
+  /**
+   * Updates a global codespaceKeepalive setting.
+   *
+   * Args:
+   *   key (string): Setting name.
+   *   value (any): New value.
+   *
+   * Returns:
+   *   Thenable<void>: Resolves when saved.
+   */
   const set = (key, value) => config.update(key, value, vscode.ConfigurationTarget.Global);
   let api;
   try {

@@ -6,6 +6,15 @@ const path = require('path');
 const MINUTE = 60_000;
 const MAX_MINUTES = 24 * 60; // longest keep-awake timer
 
+/**
+ * Gets the home directory.
+ *
+ * Args:
+ *   env (NodeJS.ProcessEnv): Environment variables; HOME takes precedence.
+ *
+ * Returns:
+ *   string: The home directory path.
+ */
 const home = (env) => env.HOME || os.homedir();
 
 /**
@@ -40,11 +49,30 @@ const AGENTS = [
   },
 ];
 
+/**
+ * Expands a leading `~` to the home directory.
+ *
+ * Args:
+ *   p (string): A path, possibly starting with `~` or `~/`.
+ *   env (NodeJS.ProcessEnv): Environment variables used to find the home directory.
+ *
+ * Returns:
+ *   string: The path with the home directory substituted, or `p` unchanged.
+ */
 function expandHome(p, env = process.env) {
   return p === '~' || p.startsWith('~/') ? path.join(home(env), p.slice(1)) : p;
 }
 
-/** Newest modification time (ms) of a file under dir whose name ends with one of ext, or 0. */
+/**
+ * Finds the newest modification time of a matching file under a directory, recursively.
+ *
+ * Args:
+ *   dir (string): Directory to scan. A missing or unreadable directory counts as empty.
+ *   ext (string[] | undefined): File name suffixes to match. Any file matches when omitted.
+ *
+ * Returns:
+ *   Promise<number>: Newest modification time in milliseconds, or 0 if none found.
+ */
 async function newestWrite(dir, ext) {
   let entries;
   try {
@@ -72,11 +100,17 @@ async function newestWrite(dir, ext) {
  */
 
 /**
- * Last write time of each enabled agent and extra path:
- * [{ id, name, dirs, time }], with time 0 when nothing was found.
- * @param {AgentOptions} [options]
+ * Reports the last write time of each enabled agent and extra path.
+ *
+ * Args:
+ *   options (AgentOptions): Which agents are enabled (all when omitted), extra
+ *     folders to watch, and the environment to resolve paths against.
+ *
+ * Returns:
+ *   Promise<{id: string, name: string, dirs: string[], time: number}[]>: One entry per
+ *     source, with `time` 0 when nothing was found.
  */
-async function agentReport({ enabled, extraPaths = [], env = process.env } = {}) {
+async function agentReport(/** @type {AgentOptions} */ { enabled, extraPaths = [], env = process.env } = {}) {
   /** @type {Source[]} */
   const sources = [
     ...AGENTS.filter((a) => !enabled || enabled.includes(a.id))
@@ -90,8 +124,14 @@ async function agentReport({ enabled, extraPaths = [], env = process.env } = {})
 }
 
 /**
- * Most recent activity across the enabled agents and extra paths: { time, name }.
- * @param {AgentOptions} [options]
+ * Finds the most recent activity across the enabled agents and extra paths.
+ *
+ * Args:
+ *   options (AgentOptions): Same options as `agentReport`.
+ *
+ * Returns:
+ *   Promise<{time: number, name: string}>: Time of the latest write and the agent that
+ *     made it; `{ time: 0, name: '' }` when there is none.
  */
 async function lastAgentActivity(options) {
   let best = { time: 0, name: '' };
@@ -100,8 +140,14 @@ async function lastAgentActivity(options) {
 }
 
 /**
- * Minutes in a duration typed by a person: '45', '45m', '2h', '1h30m', '1h30', '1.5h', '90 min'.
- * A plain number means minutes. Returns NaN for anything else or outside 1 minute to 24 hours.
+ * Parses a duration typed by a person, such as '45', '45m', '2h', '1h30m', '1h30',
+ * '1.5h' or '90 min'. A plain number means minutes.
+ *
+ * Args:
+ *   text (string): The text to parse.
+ *
+ * Returns:
+ *   number: Whole minutes, or NaN if unrecognised or outside 1 minute to 24 hours.
  */
 function parseDuration(text) {
   const t = String(text).trim().toLowerCase().replace(/\s+/g, '');
@@ -116,7 +162,16 @@ function parseDuration(text) {
   return minutes >= 1 && minutes <= MAX_MINUTES ? minutes : NaN;
 }
 
-/** Time left for the status bar: '1h 05m', '45m', '<1m'. Rounds up so it never shows 0m early. */
+/**
+ * Formats time left for the status bar, such as '1h 05m', '45m' or '<1m'.
+ * Rounds up so it never shows 0m early.
+ *
+ * Args:
+ *   ms (number): Time left in milliseconds.
+ *
+ * Returns:
+ *   string: The formatted time.
+ */
 function formatLeft(ms) {
   if (ms < MINUTE) return '<1m';
   const total = Math.ceil(ms / MINUTE);
@@ -125,14 +180,36 @@ function formatLeft(ms) {
   return m ? `${h}h ${String(m).padStart(2, '0')}m` : `${h}h`;
 }
 
-/** mode: 'off' | 'auto' | 'timed' */
+/**
+ * Decides whether heartbeats should be sent now.
+ *
+ * Args:
+ *   state (object): The inputs.
+ *   state.mode (string): 'off', 'auto' or 'timed'.
+ *   state.until (number): End of the timer in ms; used in 'timed' mode.
+ *   state.lastActivity (number): Time of the last agent or workspace activity in ms.
+ *   state.quietMinutes (number): Minutes of silence after which 'auto' mode stops.
+ *   state.now (number): The current time in ms.
+ *
+ * Returns:
+ *   boolean: True if the codespace should be kept awake.
+ */
 function shouldBeat({ mode, until = 0, lastActivity = 0, quietMinutes, now }) {
   if (mode === 'timed') return now < until;
   if (mode === 'auto') return lastActivity > 0 && now - lastActivity < quietMinutes * MINUTE;
   return false;
 }
 
-/** True when the repo belongs to the person using the codespace, not an organisation or someone else. */
+/**
+ * Checks whether the repo belongs to the person using the codespace, not an
+ * organisation or someone else.
+ *
+ * Args:
+ *   env (NodeJS.ProcessEnv): Environment holding GITHUB_REPOSITORY and GITHUB_USER.
+ *
+ * Returns:
+ *   boolean: True if the repository owner matches the user (case-insensitive).
+ */
 function ownsRepo(env = process.env) {
   const owner = (env.GITHUB_REPOSITORY || '').split('/')[0].toLowerCase();
   return owner !== '' && owner === (env.GITHUB_USER || '').toLowerCase();

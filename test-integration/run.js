@@ -3,6 +3,12 @@
 const fs = require('fs'), os = require('os'), path = require('path');
 const { runTests } = require('@vscode/test-electron');
 
+/**
+ * Downloads VS Code and runs the integration suite inside it under a fake codespace.
+ *
+ * Returns:
+ *   Promise<void>: Resolves when the tests pass; rejects when they fail.
+ */
 async function main() {
   const root = path.resolve(__dirname, '..');
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'caffeine-it-'));

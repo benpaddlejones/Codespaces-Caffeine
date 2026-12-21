@@ -1,0 +1,82 @@
+name: Bug report
+description: Something isn't working as described in the README
+labels: ["bug", "needs-triage"]
+assignees: ["benpaddlejones"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. If an agent shows `never` in Show Status while it is working, please use the **Agent not detected** form instead.
+  - type: input
+    id: version
+    attributes:
+      label: Extension version
+      description: Shown in the Extensions view.
+      placeholder: "0.9.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: client
+    attributes:
+      label: How you open the codespace
+      options:
+        - VS Code in the browser
+        - VS Code desktop
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: vscode
+    attributes:
+      label: VS Code version
+      description: Help → About.
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Mode
+      options:
+        - While an AI agent works
+        - Keep awake for a set time
+        - "Off"
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - The codespace slept while an agent was working
+        - The codespace never sleeps
+        - Keep-awake timer or reminder
+        - Status bar or menu
+        - Commands or keybindings
+        - Settings
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1.
+        2.
+        3.
+  - type: textarea
+    id: status
+    attributes:
+      label: Show Status output
+      description: 'Run **Codespace Caffeine: Show Status** and paste what appears in the Output panel. Remove any paths you don''t want to share.'
+      render: text
+  - type: textarea
+    id: settings
+    attributes:
+      label: Changed settings
+      description: Any `codespaceKeepalive.*` settings you have changed from the defaults.
+      render: json

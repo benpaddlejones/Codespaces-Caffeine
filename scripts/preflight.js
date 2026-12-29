@@ -16,6 +16,7 @@ const steps = [
   ['Unit and manifest tests', 'npm test'],
   ['Files that will ship (vsce ls)', 'npx vsce ls --tree'],
   ['Marketplace manifest validation and secret scan (vsce package)', `npx vsce package -o ${pkg.name}-${pkg.version}.vsix`],
+  ['Package matches the source', `npm run verify -- ${pkg.name}-${pkg.version}.vsix`],
   ['Real VS Code, latest stable', 'npm run test:integration'],
   [`Real VS Code, oldest supported (${minVersion})`, 'npm run test:integration', { VSCODE_TEST_VERSION: minVersion }],
 ];

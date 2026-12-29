@@ -11,6 +11,9 @@ Open the repository in a GitHub Codespace. The dev container installs dependenci
 | `test/` | Unit tests (`node --test`) against a fake VS Code in `test/harness.js` |
 | `test-integration/` | Tests that run inside a real VS Code |
 | `scripts/preflight.js` | Every pre-publish check in one command |
+| `scripts/trace-network.sh` | Checks at run time that no internet socket is opened |
+| `scripts/verify.js` | Checks the security claims, and that an installed or packaged copy matches the source |
+| `docs/VERIFY.md` | How anyone can check the security claims |
 | `images/icon.svg` | Icon source. `images/icon.png` is generated from it. |
 
 ## Try your changes
@@ -24,12 +27,16 @@ Open the repository in a GitHub Codespace. The dev container installs dependenci
 | Command | What it checks |
 | --- | --- |
 | `npm test` | Unit tests: every agent's log location, modes, timer, countdown, settings, organisation-repo confirmation, and that `package.json`, the README and the CHANGELOG match the code. |
+| `npm run verify` | The security claims, in one command: the source check, the runtime trace, and whether the installed copy matches this source. Add `-- file.vsix` to check a package instead. See [docs/VERIFY.md](docs/VERIFY.md). |
+| `npm run trace:network` | Runs the unit tests under `strace` and fails if an internet socket is opened. Linux only; needs `strace` (`sudo apt-get install strace`). |
 | `npm run check` | Type checks against the VS Code API. |
 | `xvfb-run -a npm run test:integration` | Runs the extension in a real VS Code under a fake codespace: activation, commands, settings, the real file watcher and a real heartbeat terminal. Needs `xvfb` on Linux (`sudo apt-get install xvfb`). |
 | `npm run test:all` | All of the above (run it under `xvfb-run -a`). |
 | `xvfb-run -a npm run preflight` | Everything to check before publishing: the above, plus `vsce ls`, `vsce package` (the Marketplace's own manifest checks and a secret scan) and the real VS Code tests on the oldest version `engines` claims. Fails while the publisher is the placeholder `local`. |
 
-CI runs the tests on every push against the latest VS Code and the oldest supported one, and uploads the VSIX.
+CI runs the tests on every push against the latest VS Code and the oldest supported one, uploads the VSIX, and signs it with a GitHub attestation.
+
+`test/no-network.test.js` allows only the modules, file calls, globals, VS Code APIs and packaged files in use now. If your change needs another, see [Changing an allowlist](docs/VERIFY.md#changing-an-allowlist).
 
 ### Check against GitHub's real idle timer
 
@@ -58,8 +65,9 @@ rsvg-convert -w 256 -h 256 images/icon.svg -o images/icon.png
 
 ## Release
 
-1. Move the `Unreleased` notes in `CHANGELOG.md` under a new version heading, and add its link at the bottom.
+1. Move the `Unreleased` notes in `CHANGELOG.md` under a new version heading, and add its link at the bottom. Update the `git clone --branch` version in `README.md` and `docs/VERIFY.md`.
 2. Bump the version: `npm version patch` (or `minor`/`major`). This commits and tags.
 3. Run `xvfb-run -a npm run preflight`, and the manual idle-timer check above.
-4. Publish: `npx vsce publish` (needs a Marketplace publisher and a personal access token; see [Publishing Extensions](https://code.visualstudio.com/api/working-with-extensions/publishing-extension)).
-5. Push the commit and tag, and create a GitHub release with the VSIX attached.
+4. Push the commit and tag, wait for CI to pass, then download the `codespace-caffeine-vsix` artifact from the **tag's** run and unzip it. Every build is a different file, so use this same one below.
+5. Publish that exact file, so its attestation matches: `npx vsce publish --packagePath codespace-caffeine.vsix` (needs a Marketplace publisher and a personal access token; see [Publishing Extensions](https://code.visualstudio.com/api/working-with-extensions/publishing-extension)).
+6. Create a GitHub release with the same VSIX attached.

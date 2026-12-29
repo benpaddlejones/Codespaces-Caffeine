@@ -4,6 +4,20 @@ All notable changes to Codespace Caffeine are recorded here. The format follows 
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-29
+
+The extension itself works exactly as in 1.0.0. This release makes its security claims easy to check.
+
+### Added
+
+- `npm run verify` checks the security claims in one command, and that your installed copy or a downloaded VSIX matches the source. `docs/VERIFY.md` explains how it works and what it can't show.
+- CI checks on every push that the extension makes no network requests, never opens files, starts only its heartbeat terminal and ships only the expected files.
+- CI signs the VSIX with a GitHub attestation.
+
+### Fixed
+
+- SECURITY.md now lists everything the extension writes, including Output channel messages and the saved mode.
+
 ## [1.0.0] - 2026-12-21
 
 ### Changed
@@ -27,6 +41,7 @@ First public version, close to 1.0.
 - On repositories you don't own, stays off until you confirm, because an organisation may limit idle time.
 - A Codespace Caffeine channel in the Output panel that logs each change of state.
 
-[Unreleased]: https://github.com/benpaddlejones/Codespaces-Caffeine/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/benpaddlejones/Codespaces-Caffeine/compare/v1.0.1...HEAD
+[1.0.1]: https://github.com/benpaddlejones/Codespaces-Caffeine/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/benpaddlejones/Codespaces-Caffeine/compare/v0.9.0...v1.0.0
 [0.9.0]: https://github.com/benpaddlejones/Codespaces-Caffeine/releases/tag/v0.9.0

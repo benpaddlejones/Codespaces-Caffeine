@@ -10,7 +10,7 @@ Codespaces stop after a period of inactivity (30 minutes by default). When an ag
 - **Keep-awake timer.** Choose 30 minutes to 8 hours, or a custom time up to 24 hours. A countdown in the status bar shows the time left (`☕ 1h 05m left`), and a reminder 5 minutes before the end lets you add an hour.
 - **Hands back to Codespaces.** When the timer ends or agents go quiet, the normal Codespaces idle timeout takes over.
 - **Careful with organisation repos.** On a repository you don't own, it stays off until you confirm.
-- **Private.** It only checks *when* files changed, never what is in them, and makes no network requests.
+- **Private, and you can check.** It only looks at *when* files changed, never what is in them, and makes no network requests. [Verify it yourself](#verify-it-yourself) with one command.
 
 ## Getting started
 
@@ -82,9 +82,25 @@ While keeping the codespace awake, it sends a line to a small terminal named **K
 
 Run **Codespace Caffeine: Show Status**. It lists each agent, the folder it watches and when it last saw activity. If an agent shows `never` while it is working, its logs are somewhere else: add that folder to `codespaceKeepalive.extraPaths`, and please [open an issue](https://github.com/benpaddlejones/Codespaces-Caffeine/issues) so it can be supported directly.
 
-## Privacy
+## Verify it yourself
 
-Codespace Caffeine reads only file modification times, never file contents, and makes no network requests. See [SECURITY.md](SECURITY.md).
+Codespace Caffeine:
+
+- makes no network requests and sends no telemetry
+- never opens your files; it reads only their modification times
+- has no runtime dependencies: just two readable source files, not minified
+- starts one program, `/bin/sh`, for the heartbeat terminal
+
+To check this, and that your installed copy matches the source:
+
+```sh
+git clone --branch v1.0.1 https://github.com/benpaddlejones/Codespaces-Caffeine
+cd Codespaces-Caffeine
+npm ci
+npm run verify
+```
+
+See [how the checks work, what they can't show, and a quick check that needs no clone](https://github.com/benpaddlejones/Codespaces-Caffeine/blob/main/docs/VERIFY.md), or the [security policy](SECURITY.md).
 
 ## Contributing
 

@@ -58,6 +58,12 @@ test('the CHANGELOG has an entry for the current version', () => {
   assert.match(changelog, new RegExp(`^\\[${pkg.version.replace(/\./g, '\\.')}\\]: https://`, 'm'), 'version link');
 });
 
+test('the verify instructions clone the current version', () => {
+  for (const doc of ['README.md', 'docs/VERIFY.md']) {
+    assert.ok(read(doc).includes(`git clone --branch v${pkg.version} https://`), `${doc} clones v${pkg.version}`);
+  }
+});
+
 test('the icon is a PNG of at least 128 by 128 pixels', () => {
   const png = fs.readFileSync(path.join(root, pkg.icon));
   assert.equal(png.toString('latin1', 1, 4), 'PNG');
@@ -77,10 +83,10 @@ test('marketplace fields are filled in', () => {
 });
 
 test('documents link only to files that exist', () => {
-  for (const doc of ['README.md', 'CHANGELOG.md', 'CONTRIBUTING.md', 'SECURITY.md']) {
+  for (const doc of ['README.md', 'CHANGELOG.md', 'CONTRIBUTING.md', 'SECURITY.md', 'docs/VERIFY.md']) {
     for (const [, target] of read(doc).matchAll(/\]\(([^)#\s]+)[^)]*\)/g)) {
       if (/^https?:/.test(target)) continue;
-      assert.ok(fs.existsSync(path.join(root, target)), `${doc} links to missing ${target}`);
+      assert.ok(fs.existsSync(path.join(root, path.dirname(doc), target)), `${doc} links to missing ${target}`);
     }
   }
 });

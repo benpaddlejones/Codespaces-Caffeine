@@ -3,6 +3,9 @@ on:
   push:
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -20,6 +23,12 @@ jobs:
         run: npm run check
       - name: Unit tests
         run: npm test
+      - name: No network use (runtime trace)
+        if: matrix.vscode == 'stable'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y strace
+          npm run trace:network
       - name: Integration tests in VS Code ${{ matrix.vscode }}
         run: xvfb-run -a npm run test:integration
         env:
@@ -27,8 +36,37 @@ jobs:
       - name: Package (Marketplace validation and secret scan)
         if: matrix.vscode == 'stable'
         run: npx vsce package -o codespace-caffeine.vsix
+      - name: Verify the package, as the guide tells users to
+        if: matrix.vscode == 'stable'
+        run: npm run verify -- codespace-caffeine.vsix
+      - name: Check that verify notices a changed package
+        if: matrix.vscode == 'stable'
+        run: |
+          T=$(mktemp -d)
+          mkdir "$T/extension"
+          echo '// changed' > "$T/extension/core.js"
+          cp codespace-caffeine.vsix "$T/changed.vsix"
+          (cd "$T" && zip -q changed.vsix extension/core.js)
+          if npm run verify -- "$T/changed.vsix"; then echo 'verify missed a changed file'; exit 1; fi
       - uses: actions/upload-artifact@v4
         if: matrix.vscode == 'stable'
         with:
           name: codespace-caffeine-vsix
           path: codespace-caffeine.vsix
+
+  # Separate job, so that only this one can sign. Pull requests are not signed.
+  attest:
+    needs: test
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: codespace-caffeine-vsix
+      - uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: codespace-caffeine.vsix

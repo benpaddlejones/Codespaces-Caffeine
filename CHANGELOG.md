@@ -4,6 +4,14 @@ All notable changes to Codespace Caffeine are recorded here. The format follows 
 
 ## [Unreleased]
 
+## [1.0.2] - 2026-12-29
+
+The extension itself works exactly as in 1.0.0.
+
+### Fixed
+
+- `npm run verify` and the quick check in `docs/VERIFY.md` no longer fail just after an update, while VS Code still has the old version's folder.
+
 ## [1.0.1] - 2026-12-29
 
 The extension itself works exactly as in 1.0.0. This release makes its security claims easy to check.
@@ -41,7 +49,8 @@ First public version, close to 1.0.
 - On repositories you don't own, stays off until you confirm, because an organisation may limit idle time.
 - A Codespace Caffeine channel in the Output panel that logs each change of state.
 
-[Unreleased]: https://github.com/benpaddlejones/Codespaces-Caffeine/compare/v1.0.1...HEAD
+[Unreleased]: https://github.com/benpaddlejones/Codespaces-Caffeine/compare/v1.0.2...HEAD
+[1.0.2]: https://github.com/benpaddlejones/Codespaces-Caffeine/compare/v1.0.1...v1.0.2
 [1.0.1]: https://github.com/benpaddlejones/Codespaces-Caffeine/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/benpaddlejones/Codespaces-Caffeine/compare/v0.9.0...v1.0.0
 [0.9.0]: https://github.com/benpaddlejones/Codespaces-Caffeine/releases/tag/v0.9.0

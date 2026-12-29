@@ -94,7 +94,7 @@ Codespace Caffeine:
 To check this, and that your installed copy matches the source:
 
 ```sh
-git clone --branch v1.0.1 https://github.com/benpaddlejones/Codespaces-Caffeine
+git clone --branch v1.0.2 https://github.com/benpaddlejones/Codespaces-Caffeine
 cd Codespaces-Caffeine
 npm ci
 npm run verify

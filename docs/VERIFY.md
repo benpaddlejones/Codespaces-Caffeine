@@ -7,7 +7,7 @@ Codespace Caffeine makes specific claims about what it does and doesn't do. This
 Run this in a terminal in your codespace. You don't need to clone anything.
 
 ```sh
-cd ~/.vscode-remote/extensions/benpaddlejones.codespace-caffeine-*/ &&
+cd "$(ls -d ~/.vscode-remote/extensions/benpaddlejones.codespace-caffeine-* | sort -V | tail -1)" &&
 for f in core.js extension.js; do
   curl -fsSL "https://raw.githubusercontent.com/benpaddlejones/Codespaces-Caffeine/v${PWD##*-}/$f" | cmp - "$f" && echo "$f matches GitHub"
 done
@@ -20,7 +20,7 @@ You should see `matches GitHub` for both files. They are the only code in the ex
 You need Node 22. Clone the version you have installed (1.0.1 or later), then run:
 
 ```sh
-git clone --branch v1.0.1 https://github.com/benpaddlejones/Codespaces-Caffeine
+git clone --branch v1.0.2 https://github.com/benpaddlejones/Codespaces-Caffeine
 cd Codespaces-Caffeine
 npm ci
 npm run verify
@@ -34,6 +34,8 @@ npm run verify
 
 `✔` means the check passed and `✖` means it failed. `–` means it could not run, and the line says why.
 
+After an update, VS Code can keep the old version's folder for a while, even after you reload the window. The `verify` script in 1.0.1 checks that folder too, so you may see `✖` for the older version next to `✔` for the one you are using. The old copy is no longer in use if it is listed in `~/.vscode-remote/extensions/.obsolete`. Restarting the codespace should remove it.
+
 To check a downloaded package instead of the installed copy:
 
 ```sh
@@ -42,7 +44,7 @@ npm run verify -- path/to/file.vsix
 
 ## Who built it
 
-CI signs each VSIX it builds on a push with a GitHub attestation, which ties the file to the commit and workflow that built it. With the [GitHub CLI](https://cli.github.com):
+CI signs each VSIX it builds on a push with a GitHub attestation, which ties the file to the commit and workflow that built it. With the [GitHub CLI](https://cli.github.com), signed in (`gh auth login`):
 
 ```sh
 gh attestation verify path/to/file.vsix -R benpaddlejones/Codespaces-Caffeine

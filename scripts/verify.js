@@ -11,6 +11,24 @@ const run = (cmd, args) => spawnSync(cmd, args, { cwd: root, encoding: 'utf8', m
 const report = (mark, name, detail = '') => results.push(`  ${mark} ${name}${detail && `\n      ${detail.trim().replace(/\n/g, '\n      ')}`}`);
 
 /**
+ * Lists the installed copies of this extension in one VS Code extensions folder. After an
+ * update, VS Code can keep the old version's folder for a while, marked in `.obsolete`. It is
+ * no longer in use, so it is left out.
+ *
+ * Args:
+ *   dir (string): The extensions folder.
+ *
+ * Returns:
+ *   string[]: Full paths of the installed copies.
+ */
+function installed(dir) {
+  if (!fs.existsSync(dir)) return [];
+  let old = {};
+  try { old = JSON.parse(fs.readFileSync(path.join(dir, '.obsolete'), 'utf8')); } catch { /* nothing waiting to be removed */ }
+  return fs.readdirSync(dir).filter((f) => f.startsWith(`${pkg.publisher}.${pkg.name}-`) && !old[f]).map((f) => path.join(dir, f));
+}
+
+/**
  * Compares a packaged copy of the extension with the source in this checkout.
  *
  * Args:
@@ -50,9 +68,7 @@ if (vsix) {
     compare(`Package ${vsix} matches this source`, files, (f) => run('unzip', ['-p', vsix, `extension/${f}`]).stdout);
   }
 } else {
-  const name = `${pkg.publisher}.${pkg.name}-`;
-  const found = ['.vscode-remote', '.vscode-server', '.vscode'].map((d) => path.join(os.homedir(), d, 'extensions'))
-    .filter((d) => fs.existsSync(d)).flatMap((d) => fs.readdirSync(d).filter((f) => f.startsWith(name)).map((f) => path.join(d, f)));
+  const found = ['.vscode-remote', '.vscode-server', '.vscode'].flatMap((d) => installed(path.join(os.homedir(), d, 'extensions')));
   for (const dir of found) {
     const files = fs.readdirSync(dir, { recursive: true }).map((f) => String(f).split(path.sep).join('/'));
     compare(`Installed copy ${dir} matches this source`, files, (f) => fs.readFileSync(path.join(dir, f), 'utf8'));
